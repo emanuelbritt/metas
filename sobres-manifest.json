@@ -1,0 +1,15 @@
+{
+  "name": "Sobres de Ahorro",
+  "short_name": "Sobres",
+  "description": "Reto de los 100 sobres - Ahorro en pesos colombianos",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0D3320",
+  "theme_color": "#0D3320",
+  "orientation": "portrait",
+  "icons": [
+    {"src":"favicon.png",  "sizes":"64x64",   "type":"image/png"},
+    {"src":"icon-192.png", "sizes":"192x192", "type":"image/png","purpose":"any maskable"},
+    {"src":"icon-512.png", "sizes":"512x512", "type":"image/png","purpose":"any maskable"}
+  ]
+}

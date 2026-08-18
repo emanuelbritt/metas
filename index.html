@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sobres de Ahorro</title>
+<meta name="theme-color" content="#0D3320">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sobres">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+
+:root{
+  --grn:    #0D3320;
+  --grn-md: #1A5C38;
+  --grn-lt: #2E8B57;
+  --gold:   #D4A017;
+  --gold-lt:#F5C842;
+  --cream:  #F5EDD8;
+  --paper:  #FAF6EE;
+  --line:   #E8DFC8;
+  --ink:    #1A1208;
+  --muted:  #7A6848;
+  --good:   #1A5C38;
+  --nav-h:  80px;
+  --safe-b: env(safe-area-inset-bottom,0px);
+}
+
+body{
+  font-family:'Avenir Next','SF Pro Display',system-ui,-apple-system,sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  min-height:100vh;
+  padding-bottom:calc(var(--nav-h) + var(--safe-b));
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── HEADER ── */
+.header{
+  background:var(--grn);
+  padding:calc(.9rem + env(safe-area-inset-top,.5rem)) 1.2rem .8rem;
+  position:sticky;top:0;z-index:20;
+}
+.header-row{display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:1.15rem;font-weight:800;color:#fff;letter-spacing:-.01em}
+.header p{font-size:.7rem;color:rgba(255,255,255,.6);margin-top:.1rem}
+.sync-pill{display:flex;align-items:center;gap:.3rem;background:rgba(255,255,255,.1);border-radius:99px;padding:.22rem .6rem}
+.sync-pill .dot{width:6px;height:6px;border-radius:50%;background:#69F0AE;flex-shrink:0}
+.sync-pill .dot.saving{background:var(--gold-lt);animation:blink .6s infinite alternate}
+.sync-pill .dot.err{background:#FF6B6B}
+.sync-pill span{font-size:.62rem;color:rgba(255,255,255,.75);font-weight:600}
+@keyframes blink{from{opacity:1}to{opacity:.3}}
+
+/* ── BOTTOM NAV (Liquid Glass) ── */
+.bottom-nav{
+  position:fixed;
+  bottom:0;left:50%;
+  transform:translateX(-50%);
+  width:min(100%,520px);
+  height:calc(var(--nav-h) + var(--safe-b));
+  padding-bottom:var(--safe-b);
+  background:rgba(13,51,32,.75);
+  backdrop-filter:blur(24px) saturate(1.8);
+  -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  border-top:1px solid rgba(255,255,255,.12);
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-around;
+  padding-top:.6rem;
+  z-index:30;
+}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:center;gap:.18rem;
+  background:none;border:none;cursor:pointer;padding:.3rem .8rem;
+  border-radius:14px;transition:background .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.nav-btn:active{background:rgba(255,255,255,.1)}
+.nav-btn .nav-icon{font-size:1.35rem;line-height:1}
+.nav-btn .nav-label{font-size:.6rem;font-weight:700;color:rgba(255,255,255,.55);letter-spacing:.04em;text-transform:uppercase}
+.nav-btn.active .nav-label{color:#fff}
+.nav-btn.active .nav-icon{filter:drop-shadow(0 0 6px rgba(212,160,23,.7))}
+.nav-pill{
+  position:absolute;
+  bottom:calc(var(--safe-b) + var(--nav-h) - .3rem);
+  width:28px;height:3px;border-radius:99px;
+  background:var(--gold);
+  transition:left .25s cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ── SCREENS ── */
+.screen{display:none;max-width:520px;margin:0 auto;padding:.9rem .9rem 1rem}
+.screen.active{display:block}
+
+/* ── HOME SCREEN ── */
+.total-card{
+  background:linear-gradient(135deg,var(--grn) 0%,var(--grn-md) 100%);
+  border-radius:20px;padding:1.3rem 1.3rem 1.1rem;
+  margin-bottom:1rem;
+  box-shadow:0 8px 32px rgba(13,51,32,.18);
+}
+.total-card .eyebrow{font-size:.62rem;font-weight:800;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.12em;margin-bottom:.3rem}
+.total-card .total-amount{font-size:2.2rem;font-weight:900;color:#fff;letter-spacing:-.02em;line-height:1}
+.total-card .total-sub{font-size:.75rem;color:rgba(255,255,255,.65);margin-top:.25rem}
+.total-card .prog-bar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:.85rem;overflow:hidden}
+.total-card .prog-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-lt));border-radius:99px;transition:width .5s}
+
+.goals-title{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem}
+.goal-card{
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:.95rem 1rem;margin-bottom:.7rem;
+  box-shadow:0 2px 8px rgba(13,51,32,.06);
+  cursor:pointer;transition:transform .12s,box-shadow .12s;
+  -webkit-tap-highlight-color:transparent;
+  display:flex;align-items:center;gap:.75rem;
+}
+.goal-card:active{transform:scale(.98);box-shadow:0 1px 4px rgba(13,51,32,.08)}
+.goal-card .goal-emoji{font-size:1.6rem;flex-shrink:0;width:40px;text-align:center}
+.goal-card .goal-info{flex:1;min-width:0}
+.goal-card .goal-name{font-size:.88rem;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal-card .goal-stats{font-size:.7rem;color:var(--muted);margin-top:.12rem}
+.goal-card .goal-pct{font-size:.8rem;font-weight:800;color:var(--grn-lt);flex-shrink:0}
+.goal-prog{height:4px;background:var(--line);border-radius:99px;margin-top:.5rem;overflow:hidden}
+.goal-prog-fill{height:100%;background:linear-gradient(90deg,var(--grn-md),var(--grn-lt));border-radius:99px;transition:width .4s}
+
+.add-goal-btn{
+  width:100%;padding:.75rem;border:2px dashed var(--line);border-radius:16px;
+  background:transparent;color:var(--grn-md);font-size:.85rem;font-weight:800;
+  cursor:pointer;font-family:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+.add-goal-btn:active{background:rgba(13,51,32,.04)}
+
+/* ── ENVELOPES SCREEN ── */
+.env-header{
+  background:linear-gradient(135deg,var(--grn),var(--grn-md));
+  border-radius:16px;padding:1rem 1.1rem .9rem;margin-bottom:1rem;
+}
+.env-header .env-name{font-size:1rem;font-weight:800;color:#fff}
+.env-header .env-saved{font-size:1.6rem;font-weight:900;color:#fff;line-height:1.1;margin:.25rem 0}
+.env-header .env-sub{font-size:.72rem;color:rgba(255,255,255,.65)}
+.env-header .env-prog{height:6px;background:rgba(255,255,255,.18);border-radius:99px;margin-top:.75rem;overflow:hidden}
+.env-header .env-prog-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-lt));border-radius:99px;transition:width .4s}
+.env-header-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.env-random-btn{
+  background:var(--gold);border:none;border-radius:10px;padding:.38rem .75rem;
+  font-size:.72rem;font-weight:800;color:var(--grn);cursor:pointer;font-family:inherit;
+  white-space:nowrap;flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;
+}
+.env-random-btn:active{background:var(--gold-lt)}
+
+.env-grid-title{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem}
+.env-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
+.env-cell{
+  aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:.1rem;
+  border:1.5px solid var(--line);background:#fff;
+  cursor:pointer;transition:transform .1s;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+}
+.env-cell:active{transform:scale(.92)}
+.env-cell.done{background:var(--grn);border-color:var(--grn)}
+.env-cell.done .env-num{color:#fff}
+.env-cell.done .env-val{color:rgba(255,255,255,.75)}
+.env-cell.highlighted{background:var(--gold);border-color:var(--gold)}
+.env-cell.highlighted .env-num{color:var(--grn)}
+.env-cell.highlighted .env-val{color:rgba(13,51,32,.7)}
+.env-num{font-size:.72rem;font-weight:800;color:var(--ink);line-height:1}
+.env-val{font-size:.52rem;font-weight:600;color:var(--muted);line-height:1}
+
+/* ── STATS SCREEN ── */
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1rem 1.1rem;margin-bottom:.75rem;box-shadow:0 2px 8px rgba(13,51,32,.05)}
+.stat-card h3{font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.6rem}
+.stat-row{display:flex;justify-content:space-between;align-items:baseline;padding:.25rem 0;border-bottom:1px solid var(--line)}
+.stat-row:last-child{border-bottom:none}
+.stat-row .sl{font-size:.82rem;color:var(--muted)}
+.stat-row .sv{font-size:.88rem;font-weight:800;color:var(--ink);font-family:'Courier New',monospace}
+.stat-row .sv.green{color:var(--grn-lt)}
+.stat-row .sv.gold{color:var(--gold)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--safe-b)}
+.modal-overlay.hidden{display:none}
+.modal{background:var(--paper);border-radius:24px 24px 0 0;padding:1.2rem 1.2rem calc(1.2rem + var(--safe-b));width:100%;max-width:520px;max-height:85vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--line);border-radius:99px;margin:0 auto 1rem}
+.modal h2{font-size:1.1rem;font-weight:900;color:var(--ink);margin-bottom:.2rem}
+.modal p{font-size:.78rem;color:var(--muted);margin-bottom:1rem}
+.field{margin-bottom:.9rem}
+.field label{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:.35rem}
+.field input[type="text"],.field input[type="number"]{
+  width:100%;padding:.6rem .75rem;border:1.5px solid var(--line);border-radius:12px;
+  font-size:.95rem;color:var(--ink);background:#fff;font-family:inherit;font-weight:700;
+  user-select:text;-webkit-user-select:text;
+}
+.field input:focus{outline:2px solid var(--grn-lt);border-color:transparent}
+.emoji-grid{display:flex;flex-wrap:wrap;gap:.4rem}
+.emoji-opt{font-size:1.3rem;padding:.3rem;border-radius:8px;cursor:pointer;border:2px solid transparent;-webkit-tap-highlight-color:transparent}
+.emoji-opt.sel{border-color:var(--grn-lt);background:rgba(46,139,87,.1)}
+.modal-btns{display:flex;gap:.6rem;margin-top:1rem}
+.modal-btns button{flex:1;padding:.7rem;border:none;border-radius:12px;font-size:.88rem;font-weight:800;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.btn-cancel{background:var(--line);color:var(--ink)}
+.btn-save{background:var(--grn);color:#fff}
+.btn-save:active{background:var(--grn-md)}
+.btn-danger{background:#FF5252;color:#fff}
+
+/* ── CONFIRM ── */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.confirm-overlay.hidden{display:none}
+.confirm-box{background:var(--paper);border-radius:20px;padding:1.4rem 1.2rem;max-width:300px;width:100%;text-align:center}
+.confirm-box h3{font-size:.95rem;font-weight:800;margin-bottom:.35rem}
+.confirm-box p{font-size:.78rem;color:var(--muted);margin-bottom:1rem}
+.confirm-btns{display:flex;gap:.5rem}
+.confirm-btns button{flex:1;padding:.6rem;border:none;border-radius:10px;font-size:.82rem;font-weight:800;cursor:pointer;font-family:inherit}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:calc(var(--nav-h) + var(--safe-b) + .8rem);left:50%;transform:translateX(-50%) translateY(20px);background:var(--grn);color:#fff;padding:.5rem 1.2rem;border-radius:99px;font-size:.78rem;font-weight:700;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── DARK MODE ── */
+@media(prefers-color-scheme:dark){
+  :root{--paper:#0E0E0A;--cream:#1A1812;--line:#2A2418;--ink:#F5EDD8;--muted:#8A7A58}
+  body{background:var(--paper)}
+  .goal-card,.stat-card,.modal{background:#1A1812;border-color:var(--line)}
+  .env-cell{background:#1A1812;border-color:var(--line)}
+  .env-cell .env-num{color:var(--ink)}
+  .field input{background:#1A1812;border-color:var(--line);color:var(--ink)}
+  .confirm-box{background:#1A1812}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div>
+      <h1>Sobres de Ahorro 💌</h1>
+      <p>Reto de los 100 sobres</p>
+    </div>
+    <div class="sync-pill">
+      <div class="dot" id="syncDot"></div>
+      <span id="syncLabel">Conectando...</span>
+    </div>
+  </div>
+</div>
+
+<!-- SCREENS -->
+<div class="screen active" id="screen-home">
+  <div class="total-card" id="totalCard">
+    <div class="eyebrow">Total ahorrado</div>
+    <div class="total-amount" id="totalAmt">$0</div>
+    <div class="total-sub" id="totalSub">0 sobres sellados de todas las metas</div>
+    <div class="prog-bar"><div class="prog-fill" id="totalProg" style="width:0%"></div></div>
+  </div>
+  <div class="goals-title">Mis metas</div>
+  <div id="goalsList"></div>
+  <button class="add-goal-btn" id="addGoalBtn">＋ Nueva meta de ahorro</button>
+</div>
+
+<div class="screen" id="screen-envelopes">
+  <div class="env-header" id="envHeader">
+    <div class="env-header-row">
+      <div>
+        <div class="env-name" id="envName">—</div>
+        <div class="env-saved" id="envSaved">$0</div>
+        <div class="env-sub" id="envSub">0 de 100 sobres</div>
+      </div>
+      <button class="env-random-btn" id="envRandomBtn">🎲 Aleatorio</button>
+    </div>
+    <div class="env-prog"><div class="env-prog-fill" id="envProgFill" style="width:0%"></div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem">
+    <div class="env-grid-title">Los 100 sobres</div>
+    <button style="background:none;border:none;color:var(--muted);font-size:.72rem;font-weight:700;cursor:pointer;padding:.2rem .4rem;border-radius:6px" id="editGoalBtn">✏️ Editar</button>
+  </div>
+  <div class="env-grid" id="envGrid"></div>
+</div>
+
+<div class="screen" id="screen-stats">
+  <div id="statsList"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-pill" id="navPill"></div>
+  <button class="nav-btn active" data-screen="home" id="navHome">
+    <span class="nav-icon">🏠</span>
+    <span class="nav-label">Inicio</span>
+  </button>
+  <button class="nav-btn" data-screen="envelopes" id="navEnvelopes">
+    <span class="nav-icon">💌</span>
+    <span class="nav-label">Sobres</span>
+  </button>
+  <button class="nav-btn" data-screen="stats" id="navStats">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">Estadísticas</span>
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- GOAL MODAL -->
+<div class="modal-overlay hidden" id="goalModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="goalModalTitle">Nueva meta</h2>
+    <p>100 sobres del $1.000 al $100.000 = $5.050.000</p>
+    <div class="field">
+      <label>Nombre de la meta</label>
+      <input type="text" id="goalNameInput" placeholder="Ej: Vacaciones, Carro...">
+    </div>
+    <div class="field">
+      <label>Ícono</label>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="goalModalCancel">Cancelar</button>
+      <button class="btn-save" id="goalModalSave">Guardar</button>
+    </div>
+    <button class="btn-danger" id="goalModalDelete" style="width:100%;padding:.65rem;border:none;border-radius:12px;font-size:.85rem;font-weight:800;cursor:pointer;font-family:inherit;margin-top:.6rem;display:none">🗑 Eliminar meta</button>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="confirm-overlay hidden" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3 id="confirmTitle">¿Confirmar?</h3>
+    <p id="confirmMsg"></p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" id="confirmNo">Cancelar</button>
+      <button class="btn-danger" id="confirmYes">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   UTILS
+════════════════════════════════════════ */
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function cop(n){
+  if(n>=1000000){
+    const m=Math.floor(n/1000000);
+    const r=n%1000000;
+    return '$'+m+"'"+(r?String(r).padStart(6,'0').slice(0,3)+'.'+String(r).padStart(6,'0').slice(3):'000.000');
+  }
+  if(n>=1000) return '$'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return '$'+n;
+}
+function setSync(state,label){
+  const d=document.getElementById('syncDot');
+  const l=document.getElementById('syncLabel');
+  d.className='dot '+(state||'');
+  if(label)l.textContent=label;
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+const LS_KEY='sobres-estado-v1';
+let estado={metas:[],activaId:null,updatedAt:0};
+let _saving=false;
+let guardar=()=>{estado.updatedAt=Date.now();guardarLocal();}
+
+function guardarLocal(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(estado));}catch(e){}
+}
+function cargarLocal(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.metas))estado=p;}
+  }catch(e){}
+  estado.metas.forEach(asegurarMeta);
+}
+function asegurarMeta(m){
+  if(!m.sobres)m.sobres={};
+  if(!m.emoji)m.emoji='💌';
+  if(!m.id)m.id=uid();
+}
+function crearMeta(nombre,emoji){
+  return{id:uid(),nombre:nombre||'Mi meta',emoji:emoji||'💌',sobres:{},createdAt:Date.now()};
+}
+
+/* ════════════════════════════════════════
+   EMOJIS
+════════════════════════════════════════ */
+const EMOJIS=['💌','🏖️','🚗','🏠','✈️','📱','💻','🎓','💍','🎮','🛍️','🐾','🎸','🌎','⚽','🍕','🎂','💪','🌸','🌟'];
+let selectedEmoji='💌';
+
+function renderEmojiGrid(){
+  const g=document.getElementById('emojiGrid');
+  g.innerHTML=EMOJIS.map(e=>`<span class="emoji-opt${e===selectedEmoji?' sel':''}" data-e="${e}">${e}</span>`).join('');
+  g.querySelectorAll('.emoji-opt').forEach(el=>{
+    el.addEventListener('click',()=>{
+      selectedEmoji=el.dataset.e;
+      g.querySelectorAll('.emoji-opt').forEach(x=>x.classList.remove('sel'));
+      el.classList.add('sel');
+    });
+  });
+}
+
+/* ════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════ */
+const navBtns=document.querySelectorAll('.nav-btn');
+const pill=document.getElementById('navPill');
+let currentScreen='home';
+let currentMeta=null;
+
+function switchScreen(name){
+  if(name==='envelopes'&&!currentMeta){
+    if(estado.metas.length){currentMeta=estado.metas.find(m=>m.id===estado.activaId)||estado.metas[0];}
+    else{showToast('Primero crea una meta');return;}
+  }
+  currentScreen=name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  navBtns.forEach(b=>{
+    const active=b.dataset.screen===name;
+    b.classList.toggle('active',active);
+  });
+  // move pill
+  const activeBtn=document.querySelector(`.nav-btn[data-screen="${name}"]`);
+  if(activeBtn){
+    const rect=activeBtn.getBoundingClientRect();
+    const navRect=activeBtn.closest('nav').getBoundingClientRect();
+    pill.style.left=(rect.left-navRect.left+rect.width/2-14)+'px';
+  }
+  if(name==='home') renderHome();
+  if(name==='envelopes') renderEnvelopes();
+  if(name==='stats') renderStats();
+}
+
+navBtns.forEach(btn=>{
+  btn.addEventListener('click',()=>switchScreen(btn.dataset.screen));
+});
+
+/* ════════════════════════════════════════
+   HOME SCREEN
+════════════════════════════════════════ */
+function renderHome(){
+  let totalGuardado=0, totalSobres=0;
+  estado.metas.forEach(m=>{
+    Object.values(m.sobres).forEach(v=>{if(v)totalGuardado+=(Object.keys(m.sobres).indexOf(String(v))>-1?v:0);});
+    // recalculate properly
+    totalGuardado=0;
+  });
+  // recalculate
+  estado.metas.forEach(m=>{
+    Object.entries(m.sobres).forEach(([n,done])=>{
+      if(done) totalGuardado+=parseInt(n)*1000;
+    });
+    totalSobres+=Object.values(m.sobres).filter(Boolean).length;
+  });
+
+  const totalMeta=estado.metas.length*5050000;
+  const pct=totalMeta>0?Math.round(totalGuardado/totalMeta*100):0;
+
+  document.getElementById('totalAmt').textContent=cop(totalGuardado);
+  document.getElementById('totalSub').textContent=`${totalSobres} sobres sellados · ${estado.metas.length} metas`;
+  document.getElementById('totalProg').style.width=pct+'%';
+
+  const list=document.getElementById('goalsList');
+  if(!estado.metas.length){
+    list.innerHTML=`<div style="text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.85rem">Aún no tienes metas de ahorro<br><span style="font-size:1.5rem">💌</span></div>`;
+    return;
+  }
+  list.innerHTML=estado.metas.map(m=>{
+    let saved=0;
+    const done=Object.entries(m.sobres).filter(([,v])=>v);
+    done.forEach(([n])=>saved+=parseInt(n)*1000);
+    const pct=Math.round(saved/5050000*100);
+    return`<div class="goal-card" data-id="${m.id}">
+      <div class="goal-emoji">${m.emoji}</div>
+      <div class="goal-info">
+        <div class="goal-name">${m.nombre}</div>
+        <div class="goal-stats">${cop(saved)} de ${cop(5050000)} · ${done.length}/100</div>
+        <div class="goal-prog"><div class="goal-prog-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="goal-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.goal-card').forEach(card=>{
+    card.addEventListener('click',()=>{
+      const m=estado.metas.find(x=>x.id===card.dataset.id);
+      if(m){currentMeta=m;estado.activaId=m.id;switchScreen('envelopes');}
+    });
+  });
+}
+
+/* ════════════════════════════════════════
+   ENVELOPES SCREEN
+════════════════════════════════════════ */
+function renderEnvelopes(){
+  if(!currentMeta)return;
+  const m=currentMeta;
+  const sobres=m.sobres||{};
+  let saved=0;
+  const doneCnt=Object.entries(sobres).filter(([,v])=>v).length;
+  Object.entries(sobres).forEach(([n,v])=>{if(v)saved+=parseInt(n)*1000;});
+  const pct=Math.round(saved/5050000*100);
+
+  document.getElementById('envName').textContent=m.emoji+' '+m.nombre;
+  document.getElementById('envSaved').textContent=cop(saved);
+  document.getElementById('envSub').textContent=`${doneCnt} de 100 sobres · faltan ${cop(5050000-saved)}`;
+  document.getElementById('envProgFill').style.width=pct+'%';
+
+  const grid=document.getElementById('envGrid');
+  grid.innerHTML='';
+  for(let i=1;i<=100;i++){
+    const done=!!sobres[String(i)];
+    const cell=document.createElement('div');
+    cell.className='env-cell'+(done?' done':'');
+    cell.innerHTML=`<span class="env-num">${i}</span><span class="env-val">${i<1000?cop(i*1000):'$'+i+'k'}</span>`;
+    cell.addEventListener('click',()=>toggleSobre(i));
+    grid.appendChild(cell);
+  }
+}
+
+function toggleSobre(n){
+  if(!currentMeta)return;
+  const m=estado.metas.find(x=>x.id===currentMeta.id);
+  if(!m)return;
+  if(!m.sobres)m.sobres={};
+  const key=String(n);
+  const wasDone=!!m.sobres[key];
+  m.sobres[key]=!wasDone;
+  if(!wasDone){
+    showToast(`💌 Sobre #${n} sellado · +${cop(n*1000)}`);
+  }
+  currentMeta=m;
+  guardar();
+  renderEnvelopes();
+  // update pill on home if visible
+}
+
+document.getElementById('envRandomBtn').addEventListener('click',()=>{
+  if(!currentMeta)return;
+  const m=estado.metas.find(x=>x.id===currentMeta.id);
+  const pending=[];
+  for(let i=1;i<=100;i++){if(!m.sobres[String(i)])pending.push(i);}
+  if(!pending.length){showToast('🎉 ¡Todos los sobres sellados!');return;}
+  const pick=pending[Math.floor(Math.random()*pending.length)];
+  // highlight it
+  const cells=document.querySelectorAll('.env-cell');
+  cells.forEach((c,idx)=>{
+    c.classList.remove('highlighted');
+    if(idx===pick-1)c.classList.add('highlighted');
+  });
+  showToast(`🎲 Sugerido: sobre #${pick} · ${cop(pick*1000)}`);
+  // scroll to it
+  setTimeout(()=>{cells[pick-1]?.scrollIntoView({block:'center',behavior:'smooth'});},100);
+});
+
+document.getElementById('editGoalBtn').addEventListener('click',()=>{
+  if(currentMeta)openEditGoal(currentMeta);
+});
+
+/* ════════════════════════════════════════
+   STATS SCREEN
+════════════════════════════════════════ */
+function renderStats(){
+  const list=document.getElementById('statsList');
+  if(!estado.metas.length){
+    list.innerHTML=`<div style="text-align:center;padding:3rem 1rem;color:var(--muted)">Aún no hay datos</div>`;
+    return;
+  }
+  let html='';
+  estado.metas.forEach(m=>{
+    const sobres=m.sobres||{};
+    const done=Object.entries(sobres).filter(([,v])=>v);
+    let saved=0;
+    done.forEach(([n])=>saved+=parseInt(n)*1000);
+    const pending=[];
+    for(let i=1;i<=100;i++){if(!sobres[String(i)])pending.push(i*1000);}
+    const maxPend=pending.length?Math.max(...pending):0;
+    const minPend=pending.length?Math.min(...pending):0;
+    const pct=Math.round(saved/5050000*100);
+    html+=`<div class="stat-card">
+      <h3>${m.emoji} ${m.nombre}</h3>
+      <div class="stat-row"><span class="sl">Ahorrado</span><span class="sv green">${cop(saved)}</span></div>
+      <div class="stat-row"><span class="sl">Meta total</span><span class="sv">${cop(5050000)}</span></div>
+      <div class="stat-row"><span class="sl">Progreso</span><span class="sv gold">${pct}%</span></div>
+      <div class="stat-row"><span class="sl">Sobres sellados</span><span class="sv">${done.length} / 100</span></div>
+      <div class="stat-row"><span class="sl">Faltan</span><span class="sv">${cop(5050000-saved)}</span></div>
+      <div class="stat-row"><span class="sl">Próximo mínimo</span><span class="sv">${minPend?cop(minPend):'—'}</span></div>
+      <div class="stat-row"><span class="sl">Próximo máximo</span><span class="sv">${maxPend?cop(maxPend):'—'}</span></div>
+    </div>`;
+  });
+
+  // global
+  let gtotal=0,gdone=0;
+  estado.metas.forEach(m=>{
+    Object.entries(m.sobres||{}).forEach(([n,v])=>{if(v){gtotal+=parseInt(n)*1000;gdone++;}});
+  });
+  html+=`<div class="stat-card">
+    <h3>🌟 Global</h3>
+    <div class="stat-row"><span class="sl">Total ahorrado</span><span class="sv green">${cop(gtotal)}</span></div>
+    <div class="stat-row"><span class="sl">Total sobres sellados</span><span class="sv">${gdone}</span></div>
+    <div class="stat-row"><span class="sl">Metas activas</span><span class="sv">${estado.metas.length}</span></div>
+  </div>`;
+
+  list.innerHTML=html;
+}
+
+/* ════════════════════════════════════════
+   GOAL MODAL
+════════════════════════════════════════ */
+let editingGoalId=null;
+
+function openNewGoal(){
+  editingGoalId=null;
+  selectedEmoji='💌';
+  document.getElementById('goalModalTitle').textContent='Nueva meta';
+  document.getElementById('goalNameInput').value='';
+  document.getElementById('goalModalDelete').style.display='none';
+  renderEmojiGrid();
+  document.getElementById('goalModal').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('goalNameInput').focus(),100);
+}
+
+function openEditGoal(m){
+  editingGoalId=m.id;
+  selectedEmoji=m.emoji||'💌';
+  document.getElementById('goalModalTitle').textContent='Editar meta';
+  document.getElementById('goalNameInput').value=m.nombre;
+  document.getElementById('goalModalDelete').style.display='block';
+  renderEmojiGrid();
+  document.getElementById('goalModal').classList.remove('hidden');
+}
+
+document.getElementById('addGoalBtn').addEventListener('click',openNewGoal);
+document.getElementById('goalModalCancel').addEventListener('click',()=>document.getElementById('goalModal').classList.add('hidden'));
+
+document.getElementById('goalModalSave').addEventListener('click',()=>{
+  const nombre=document.getElementById('goalNameInput').value.trim();
+  if(!nombre){showToast('Ponle un nombre a la meta');return;}
+  if(editingGoalId){
+    const m=estado.metas.find(x=>x.id===editingGoalId);
+    if(m){m.nombre=nombre;m.emoji=selectedEmoji;}
+  }else{
+    const m=crearMeta(nombre,selectedEmoji);
+    estado.metas.push(m);
+    currentMeta=m;estado.activaId=m.id;
+  }
+  guardar();
+  document.getElementById('goalModal').classList.add('hidden');
+  if(editingGoalId){renderEnvelopes();}
+  else{switchScreen('envelopes');}
+});
+
+document.getElementById('goalModalDelete').addEventListener('click',()=>{
+  showConfirm('¿Eliminar meta?','Se perderán todos los sobres guardados de esta meta.',()=>{
+    estado.metas=estado.metas.filter(x=>x.id!==editingGoalId);
+    if(currentMeta?.id===editingGoalId) currentMeta=estado.metas[0]||null;
+    estado.activaId=currentMeta?.id||null;
+    guardar();
+    document.getElementById('goalModal').classList.add('hidden');
+    switchScreen('home');
+  });
+});
+
+/* ════════════════════════════════════════
+   CONFIRM
+════════════════════════════════════════ */
+let _confirmCb=null;
+function showConfirm(title,msg,cb){
+  _confirmCb=cb;
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmMsg').textContent=msg;
+  document.getElementById('confirmOverlay').classList.remove('hidden');
+}
+document.getElementById('confirmNo').addEventListener('click',()=>document.getElementById('confirmOverlay').classList.add('hidden'));
+document.getElementById('confirmYes').addEventListener('click',()=>{
+  document.getElementById('confirmOverlay').classList.add('hidden');
+  if(_confirmCb){_confirmCb();_confirmCb=null;}
+});
+
+/* ════════════════════════════════════════
+   FIREBASE
+════════════════════════════════════════ */
+const FB_CONFIG={
+  apiKey:"AIzaSyAUz7sVQ9GxyPM-RtjOF9jyuFAKIjeRbMI",
+  authDomain:"calculadora-tarjetas.firebaseapp.com",
+  projectId:"calculadora-tarjetas",
+  storageBucket:"calculadora-tarjetas.firebasestorage.app",
+  messagingSenderId:"435214406315",
+  appId:"1:435214406315:web:cbd08a1ae32954c49f1dee"
+};
+
+(async function initFB(){
+  let ref,fbSet,fbGet,fbSnap;
+  try{
+    const a=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+    const f=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    const app=a.initializeApp(FB_CONFIG,'sobres');
+    const db=f.getFirestore(app);
+    ref=f.doc(db,'sobres','estado');
+    fbSet=f.setDoc;fbGet=f.getDoc;fbSnap=f.onSnapshot;
+  }catch(e){setSync('err','Solo local');return;}
+
+  let timer=null;
+  guardar=()=>{
+    estado.updatedAt=Date.now();guardarLocal();
+    setSync('saving','Guardando...');
+    clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      _saving=true;
+      try{await fbSet(ref,JSON.parse(JSON.stringify(estado)));setSync('ok','En línea ✓');}
+      catch(e){setSync('err','Sin conexión');}
+      setTimeout(()=>{_saving=false;},600);
+    },800);
+  };
+
+  try{
+    const snap=await fbGet(ref);
+    if(snap.exists()){
+      const rem=snap.data();
+      if((rem.updatedAt||0)>(estado.updatedAt||0)&&Array.isArray(rem.metas)){
+        estado=rem;rem.metas.forEach(asegurarMeta);guardarLocal();
+        currentMeta=estado.metas.find(m=>m.id===estado.activaId)||estado.metas[0]||null;
+      }else{await fbSet(ref,JSON.parse(JSON.stringify(estado)));}
+    }else{await fbSet(ref,JSON.parse(JSON.stringify(estado)));}
+    setSync('ok','En línea ✓');
+  }catch(e){setSync('err','Datos locales');}
+
+  fbSnap(ref,snap=>{
+    if(!snap.exists()||snap.metadata.hasPendingWrites||_saving)return;
+    const rem=snap.data();
+    if(!Array.isArray(rem.metas)||!rem.metas.length)return;
+    if((rem.updatedAt||0)>(estado.updatedAt||500)){
+      estado=rem;rem.metas.forEach(asegurarMeta);guardarLocal();
+      currentMeta=estado.metas.find(m=>m.id===estado.activaId)||estado.metas[0]||null;
+      if(currentScreen==='home')renderHome();
+      if(currentScreen==='envelopes')renderEnvelopes();
+      if(currentScreen==='stats')renderStats();
+      setSync('ok','En línea ✓');
+    }
+  },()=>setSync('err','Sin conexión'));
+})();
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+cargarLocal();
+currentMeta=estado.metas.find(m=>m.id===estado.activaId)||estado.metas[0]||null;
+renderHome();
+// position pill
+setTimeout(()=>switchScreen('home'),50);
+
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
